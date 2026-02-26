@@ -22,6 +22,10 @@ export const SEPOLIA_WETH = new Token(
   'Wrapped Ether'
 )
 
+// Inject Sepolia WETH into the SDK's WETH object so internal SDK code
+// (Route, Trade, wrappedCurrency) works correctly on Sepolia.
+;(WETH as any)[SEPOLIA_CHAIN_ID] = SEPOLIA_WETH
+
 /**
  * Returns the WETH token for the given chainId, including Sepolia.
  * Use this instead of WETH[chainId] to support Sepolia.
