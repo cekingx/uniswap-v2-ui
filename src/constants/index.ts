@@ -1,4 +1,6 @@
-import { ChainId, JSBI, Percent, Token, WETH } from '@uniswap/sdk'
+import { ChainId, JSBI, Percent, Token, WETH, Pair } from '@uniswap/sdk'
+import { getCreate2Address } from '@ethersproject/address'
+import { keccak256, pack } from '@ethersproject/solidity'
 import { AbstractConnector } from '@web3-react/abstract-connector'
 
 import { fortmatic, injected, portis, walletconnect, walletlink } from '../connectors'
@@ -27,6 +29,25 @@ export const SEPOLIA_WETH = new Token(
 export function getWeth(chainId: number): Token {
   if (chainId === SEPOLIA_CHAIN_ID) return SEPOLIA_WETH
   return WETH[chainId as ChainId]
+}
+
+const SEPOLIA_FACTORY_ADDRESS = '0xF8E8924a21aD0bC3d934881b6eFA4b08eA879A69'
+const SEPOLIA_INIT_CODE_HASH = '0x9862de8a4d93f15e8ed0f74d82749ad8c912e69a7e9c677c46c00bb2b965e6f9'
+
+/**
+ * Returns the pair address for two tokens, using Sepolia factory/init code hash
+ * when both tokens are on the Sepolia chain, otherwise delegating to the SDK.
+ */
+export function getPairAddress(tokenA: Token, tokenB: Token): string {
+  if (tokenA.chainId === SEPOLIA_CHAIN_ID && tokenB.chainId === SEPOLIA_CHAIN_ID) {
+    const tokens = tokenA.sortsBefore(tokenB) ? [tokenA, tokenB] : [tokenB, tokenA]
+    return getCreate2Address(
+      SEPOLIA_FACTORY_ADDRESS,
+      keccak256(['bytes'], [pack(['address', 'address'], [tokens[0].address, tokens[1].address])]),
+      SEPOLIA_INIT_CODE_HASH
+    )
+  }
+  return Pair.getAddress(tokenA, tokenB)
 }
 
 // a list of tokens by chain
